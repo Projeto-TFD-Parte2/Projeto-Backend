@@ -47,7 +47,7 @@ model Veiculo {
   nome      String      @db.VarChar(120)
   placa     String      @unique @db.VarChar(10)
   ano       Int
-  renavam   String      @unique @db.VarChar(20)
+  renavam   String?     @unique @db.VarChar(20)
   tipo      TipoVeiculo @map("tipo_veiculo")
   ativo     Boolean     @default(true)
   createdAt DateTime    @default(now()) @map("created_at")

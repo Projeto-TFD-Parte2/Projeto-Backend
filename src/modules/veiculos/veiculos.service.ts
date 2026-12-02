@@ -6,8 +6,20 @@ import { CreateVeiculoDto, UpdateVeiculoDto } from "./dto";
 @Injectable()
 export class VeiculosService {
   constructor(private prisma: PrismaService) {}
+  private normalizeRenavam(renavam?: string | null): string | null | undefined {
+    if (renavam === undefined) return undefined;
+    if (renavam === null) return null;
+    const trimmed = renavam.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+
   async create(data: CreateVeiculoDto) {
-    return this.prisma.veiculo.create({ data });
+    return this.prisma.veiculo.create({
+      data: {
+        ...data,
+        renavam: this.normalizeRenavam(data.renavam),
+      },
+    });
   }
   async findAll({ page, limit }: PaginationDto) {
     return this.prisma.veiculo.findMany({
@@ -24,7 +36,15 @@ export class VeiculosService {
   }
   async update(id: number, data: UpdateVeiculoDto) {
     await this.findOne(id);
-    return this.prisma.veiculo.update({ where: { id }, data });
+    return this.prisma.veiculo.update({
+      where: { id },
+      data: {
+        ...data,
+        ...(data.renavam !== undefined && {
+          renavam: this.normalizeRenavam(data.renavam),
+        }),
+      },
+    });
   }
   async remove(id: number) {
     await this.findOne(id);
