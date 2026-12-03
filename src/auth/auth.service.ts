@@ -27,15 +27,15 @@ export class AuthService {
   async login(dto: LoginDto) {
     const usuario = await this.validateCredentials(dto);
 
-    if (usuario.role !== "OPERADOR") {
+    if (usuario.role !== "MOTORISTA") {
       this.logger.warn(
-        `Acesso negado: Usuário ${usuario.email} tentou login de operador, mas possui perfil ${usuario.role}`,
+        `Acesso negado: Usuário ${usuario.email} tentou login de motorista, mas possui perfil ${usuario.role}`,
       );
       throw new UnauthorizedException("Credenciais invalidas");
     }
 
     this.logger.log(
-      `Operador autenticado com sucesso: ${usuario.email} (ID: ${usuario.id})`,
+      `Motorista autenticado com sucesso: ${usuario.email} (ID: ${usuario.id})`,
     );
     return this.createLoginResponse(usuario);
   }

@@ -19,7 +19,7 @@ import { ViagensService } from "./viagens.service";
 @Controller("viagens")
 export class ViagensController {
   constructor(private readonly service: ViagensService) {}
-  @Roles("OPERADOR")
+  @Roles("MOTORISTA")
   @Post()
   create(@Body() dto: CreateViagemDto, @CurrentUser() user: AuthenticatedUser) {
     return this.service.create(dto, user.id);

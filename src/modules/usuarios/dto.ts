@@ -13,7 +13,7 @@ import { DadosMotoristaDto } from "../motoristas/dto";
 
 export enum UsuarioRoleDto {
   ADMIN = "ADMIN",
-  OPERADOR = "OPERADOR",
+  MOTORISTA = "MOTORISTA",
 }
 
 export class CreateUsuarioDto {

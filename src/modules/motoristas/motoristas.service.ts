@@ -17,7 +17,7 @@ export class MotoristasService {
   constructor(private prisma: PrismaService) {}
 
   async create(dto: CreateMotoristaDto) {
-    const usuario = await this.buscarOperadorDisponivel(dto.usuarioId);
+    const usuario = await this.buscarUsuarioMotoristaDisponivel(dto.usuarioId);
 
     return this.prisma.motorista.create({
       data: {
@@ -95,7 +95,7 @@ export class MotoristasService {
       );
     }
 
-    const usuario = await this.buscarOperadorDisponivel(dto.usuarioId);
+    const usuario = await this.buscarUsuarioMotoristaDisponivel(dto.usuarioId);
     return this.prisma.motorista.update({
       where: { id },
       data: { usuarioId: usuario.id, nome: usuario.nome },
@@ -113,7 +113,7 @@ export class MotoristasService {
     });
   }
 
-  private async buscarOperadorDisponivel(usuarioId: number) {
+  private async buscarUsuarioMotoristaDisponivel(usuarioId: number) {
     const usuario = await this.prisma.usuario.findUnique({
       where: { id: usuarioId },
       select: {
@@ -127,8 +127,8 @@ export class MotoristasService {
     if (!usuario) {
       throw new NotFoundException("Usuario nao encontrado");
     }
-    if (usuario.role !== "OPERADOR") {
-      throw new BadRequestException("O usuario precisa ter a role OPERADOR.");
+    if (usuario.role !== "MOTORISTA") {
+      throw new BadRequestException("O usuario precisa ter a role MOTORISTA.");
     }
     if (usuario.motorista) {
       throw new ConflictException(

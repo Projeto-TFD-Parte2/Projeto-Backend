@@ -50,7 +50,7 @@ async function main() {
       nome: "Jose da Silva",
       email: "jose.motorista@local.com",
       senhaHash: hashPassword("motorista123"),
-      role: RoleUsuario.OPERADOR,
+      role: RoleUsuario.MOTORISTA,
     },
   });
 

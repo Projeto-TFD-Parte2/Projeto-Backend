@@ -10,7 +10,7 @@ API REST em NestJS + TypeScript + Prisma + PostgreSQL baseada no esquema lógico
 - Validação global com `class-validator` e `ValidationPipe`
 - Swagger em `/docs`
 - Entidade `Pessoa` unificando paciente e acompanhante
-- Relação 1:1 entre o usuário `OPERADOR` e o seu cadastro de motorista
+- Relação 1:1 entre o usuário `MOTORISTA` e o seu cadastro de motorista
 - Histórico de pessoa/paciente
 - Consulta de viagens por motorista e veículo
 - Alerta de habilitação vencendo
@@ -58,7 +58,7 @@ Corpo:
 }
 ```
 
-O campo `login` aceita email ou CPF. O CPF funciona para usuarios `OPERADOR`
+O campo `login` aceita email ou CPF. O CPF funciona para usuarios `MOTORISTA`
 que possuem cadastro de motorista vinculado. Por compatibilidade, a API tambem
 aceita os campos antigos `email` ou `cpf` no lugar de `login`.
 
@@ -128,16 +128,16 @@ git commit -m "chore: adiciona migrations"
 A API possui duas roles:
 
 - `ADMIN`: acesso a todos os endpoints, incluindo o gerenciamento de usuarios.
-- `OPERADOR`: acesso aos recursos operacionais, mas sem acesso ao gerenciamento de usuarios.
+- `MOTORISTA`: acesso aos recursos operacionais, mas sem acesso ao gerenciamento de usuarios.
 
 ### Endpoints publicos
 
 Nao exigem token:
 
-| Metodo | Endpoint                | Acesso                                     | Descricao                              |
-| ------ | ----------------------- | ------------------------------------------ | -------------------------------------- |
-| `POST` | `/api/auth/login`       | Publico, somente credenciais de `OPERADOR` | Login do aplicativo operacional        |
-| `POST` | `/api/auth/admin/login` | Publico, somente credenciais de `ADMIN`    | Login exclusivo do site administrativo |
+| Metodo | Endpoint                | Acesso                                      | Descricao                              |
+| ------ | ----------------------- | ------------------------------------------- | -------------------------------------- |
+| `POST` | `/api/auth/login`       | Publico, somente credenciais de `MOTORISTA` | Login do aplicativo operacional        |
+| `POST` | `/api/auth/admin/login` | Publico, somente credenciais de `ADMIN`     | Login exclusivo do site administrativo |
 
 Nos dois endpoints de login, envie:
 
@@ -161,26 +161,26 @@ Tambem continuam aceitos os formatos abaixo:
 O endpoint `/api/auth/admin/login` retorna `401 Unauthorized` quando as
 credenciais pertencem a um usuario que nao possui a role `ADMIN`.
 Da mesma forma, `/api/auth/login` retorna `401 Unauthorized` quando as
-credenciais pertencem a um usuario que nao possui a role `OPERADOR`.
+credenciais pertencem a um usuario que nao possui a role `MOTORISTA`.
 
 ### Endpoints autenticados
 
 Exigem o cabecalho `Authorization: Bearer accessToken`:
 
-| Endpoints                    | `ADMIN` | `OPERADOR` |
-| ---------------------------- | :-----: | :--------: |
-| `GET /api/auth/me`           |   Sim   |    Sim     |
-| `/api/pessoas`               |   Sim   |    Sim     |
-| `/api/veiculos`              |   Sim   |    Sim     |
-| Leitura em `/api/motoristas` |   Sim   |    Sim     |
-| Escrita em `/api/motoristas` |   Sim   |    Não     |
-| `/api/cidades`               |   Sim   |    Sim     |
-| `/api/viagens`               |   Sim   |    Sim     |
-| `/api/dashboard`             |   Sim   |    Sim     |
-| `/api/usuarios`              |   Sim   |    Nao     |
+| Endpoints                    | `ADMIN` | `MOTORISTA` |
+| ---------------------------- | :-----: | :---------: |
+| `GET /api/auth/me`           |   Sim   |     Sim     |
+| `/api/pessoas`               |   Sim   |     Sim     |
+| `/api/veiculos`              |   Sim   |     Sim     |
+| Leitura em `/api/motoristas` |   Sim   |     Sim     |
+| Escrita em `/api/motoristas` |   Sim   |     Não     |
+| `/api/cidades`               |   Sim   |     Sim     |
+| `/api/viagens`               |   Sim   |     Sim     |
+| `/api/dashboard`             |   Sim   |     Sim     |
+| `/api/usuarios`              |   Sim   |     Nao     |
 
 Nos recursos que possuem permissões diferentes por operação, a tabela indica a
-exceção: somente `ADMIN` altera motoristas; e somente `OPERADOR` cria viagens,
+exceção: somente `ADMIN` altera motoristas; e somente `MOTORISTA` cria viagens,
 pois o motorista é definido pelo usuário logado. Consultas e as demais
 operações de `/api/viagens` continuam disponíveis para as duas roles.
 
@@ -306,13 +306,13 @@ PATCH  /api/viagens/:id
 DELETE /api/viagens/:id
 ```
 
-`POST /api/viagens` é exclusivo do operador. O motorista é identificado pelo
+`POST /api/viagens` é exclusivo do motorista. O motorista é identificado pelo
 token do usuário autenticado; portanto, o corpo da requisição não recebe
 `motoristaId`.
 
-## Cadastro do operador e motorista
+## Cadastro do usuário motorista
 
-Ao criar um usuário `OPERADOR`, envie seus dados de motorista no mesmo
+Ao criar um usuário `MOTORISTA`, envie seus dados de motorista no mesmo
 cadastro. A API cria os dois registros vinculados e mantém o nome sincronizado.
 
 ```json
@@ -320,7 +320,7 @@ cadastro. A API cria os dois registros vinculados e mantém o nome sincronizado.
   "nome": "Maria Motorista",
   "email": "maria.motorista@exemplo.com",
   "password": "senha-segura",
-  "role": "OPERADOR",
+  "role": "MOTORISTA",
   "motorista": {
     "cpf": "12345678901",
     "endereco": "Rua A, 100",
@@ -385,6 +385,6 @@ a quantidade de veículos distintos utilizados nesse intervalo.
 - `Pessoa`: guarda dados comuns de paciente e acompanhante.
 - `ViagemPessoa`: define se a pessoa participou como `PACIENTE` ou `ACOMPANHANTE`.
 - `Viagem`: concentra motorista, veículo, origem, destino, saída, entrada e participantes.
-- `Motorista`: é o perfil 1:1 de um usuário `OPERADOR`, guarda CNH/RENACH/vínculo e permite alerta de validade.
+- `Motorista`: é o perfil 1:1 de um usuário `MOTORISTA`, guarda CNH/RENACH/vínculo e permite alerta de validade.
 - `Veiculo`: guarda placa, RENAVAM, ano e se é próprio ou locado.
 - `Cidade`: origem e destino das viagens.

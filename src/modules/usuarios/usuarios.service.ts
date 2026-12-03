@@ -40,17 +40,17 @@ export class UsuariosService {
   ) {}
 
   create(dto: CreateUsuarioDto) {
-    const role = dto.role ?? "OPERADOR";
+    const role = dto.role ?? "MOTORISTA";
 
-    if (role === "OPERADOR" && !dto.motorista) {
+    if (role === "MOTORISTA" && !dto.motorista) {
       throw new BadRequestException(
-        "Um usuario operador precisa dos dados de motorista.",
+        "Um usuario motorista precisa dos dados de motorista.",
       );
     }
 
     if (role === "ADMIN" && dto.motorista) {
       throw new BadRequestException(
-        "Dados de motorista so podem ser informados para um operador.",
+        "Dados de motorista so podem ser informados para um motorista.",
       );
     }
 

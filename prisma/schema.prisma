@@ -25,7 +25,7 @@ enum TipoParticipacao {
 
 enum RoleUsuario {
   ADMIN
-  OPERADOR
+  MOTORISTA
 }
 
 model Usuario {
@@ -33,7 +33,7 @@ model Usuario {
   nome      String      @db.VarChar(160)
   email     String      @unique @db.VarChar(160)
   senhaHash String      @map("senha_hash") @db.VarChar(180)
-  role      RoleUsuario @default(OPERADOR)
+  role      RoleUsuario @default(MOTORISTA)
   ativo     Boolean     @default(true)
   createdAt DateTime    @default(now()) @map("created_at")
   updatedAt DateTime    @updatedAt @map("updated_at")

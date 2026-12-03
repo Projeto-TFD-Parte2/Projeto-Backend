@@ -4,7 +4,7 @@ import { IsEmail, IsOptional, IsString, MinLength } from "class-validator";
 export class LoginDto {
   @ApiPropertyOptional({
     description: "Email ou CPF do usuario. Campo recomendado para login.",
-    example: "operador@local.com",
+    example: "motorista@local.com",
   })
   @IsOptional()
   @IsString()
@@ -12,21 +12,21 @@ export class LoginDto {
 
   @ApiPropertyOptional({
     description: "Email do usuario. Mantido por compatibilidade.",
-    example: "operador@local.com",
+    example: "motorista@local.com",
   })
   @IsOptional()
   @IsEmail()
   email?: string;
 
   @ApiPropertyOptional({
-    description: "CPF do motorista vinculado ao usuario operador.",
+    description: "CPF do motorista vinculado ao usuario motorista.",
     example: "12345678901",
   })
   @IsOptional()
   @IsString()
   cpf?: string;
 
-  @ApiProperty({ example: "operador123" })
+  @ApiProperty({ example: "motorista123" })
   @IsString()
   @MinLength(6)
   password: string;
