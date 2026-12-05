@@ -20,12 +20,15 @@
     "@nestjs/platform-express": "latest",
     "@nestjs/swagger": "latest",
     "@prisma/client": "^6.18.0",
+    "axios": "^1.22.0",
+    "axios-cookiejar-support": "^5.0.5",
     "class-transformer": "latest",
     "class-validator": "latest",
     "helmet": "latest",
     "prisma": "^6.18.0",
     "reflect-metadata": "latest",
-    "rxjs": "latest"
+    "rxjs": "latest",
+    "tough-cookie": "^5.1.2"
   },
   "devDependencies": {
     "@nestjs/cli": "latest",

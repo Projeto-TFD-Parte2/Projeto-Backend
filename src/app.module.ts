@@ -14,6 +14,7 @@ import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { HealthController } from "./health/health.controller";
 import { HttpLoggerMiddleware } from "./common/middleware/http-logger.middleware";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
+import { EsusModule } from './modules/esus/esus.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
     ViagensModule,
     UsuariosModule,
     DashboardModule,
+    EsusModule,
   ],
   controllers: [HealthController],
   providers: [
