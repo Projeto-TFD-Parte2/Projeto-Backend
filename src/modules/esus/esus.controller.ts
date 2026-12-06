@@ -1,6 +1,7 @@
-import { Controller, Get, Query } from "@nestjs/common";
+import { Controller, Get, Param, Query } from "@nestjs/common";
 import {
   ApiBearerAuth,
+  ApiParam,
   ApiQuery,
   ApiTags,
 } from "@nestjs/swagger";
@@ -22,5 +23,16 @@ export class EsusController {
   })
   pesquisarCidadao(@Query() dto: PesquisarCidadaoDto) {
     return this.esusService.pesquisarCidadao(dto.documento);
+  }
+
+  @Get("cidadaos/:id")
+  @ApiParam({
+    name: "id",
+    required: true,
+    type: String,
+    description: "ID do cidadão no e-SUS PEC",
+  })
+  buscarDetalhesCidadao(@Param("id") id: string) {
+    return this.esusService.buscarDetalhesCidadao(id);
   }
 }
