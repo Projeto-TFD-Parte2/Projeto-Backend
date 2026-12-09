@@ -14,8 +14,8 @@ export enum EsusCookie {
   XSRF_TOKEN = "XSRF-TOKEN",
 }
 
-export enum EsusClientConfig {
-  DEFAULT_TIMEOUT_MS = 30000,
-  DEFAULT_API_CONSUMER_ID = "ESUS_WEB_CLIENT",
-  MIME_JSON = "application/json",
-}
+export const EsusClientConfig = {
+  DEFAULT_TIMEOUT_MS: 30000,
+  DEFAULT_API_CONSUMER_ID: "ESUS_WEB_CLIENT",
+  MIME_JSON: "application/json",
+} as const;
