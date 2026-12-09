@@ -10,6 +10,19 @@ import {
 import axios, { AxiosInstance } from "axios";
 import { wrapper } from "axios-cookiejar-support";
 import { CookieJar } from "tough-cookie";
+import {
+  ESUS_TODAS_SITUACOES_AGENDAMENTO,
+  EsusClientConfig,
+  EsusCookie,
+  EsusDesfechoVisita,
+  EsusDocumentoTamanho,
+  EsusEndpoint,
+  EsusErrorMessage,
+  EsusGraphqlOperation,
+  EsusHeader,
+  EsusPageSize,
+  EsusSessaoDuplicadaPattern,
+} from "./enums";
 
 
 export interface Cidadao {
@@ -671,7 +684,7 @@ export class EsusService {
   private criarClient(): AxiosInstance {
     if (!this.baseUrl) {
       throw new InternalServerErrorException(
-        "A variável ESUS_URL não está configurada",
+        EsusErrorMessage.URL_NAO_CONFIGURADA,
       );
     }
 
@@ -681,12 +694,13 @@ export class EsusService {
       baseURL: this.baseUrl,
       jar: this.jar,
       withCredentials: true,
-      timeout: 30000,
+      timeout: EsusClientConfig.DEFAULT_TIMEOUT_MS,
       headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "Api-Consumer-Id":
-          process.env.ESUS_API_CONSUMER_ID || "ESUS_WEB_CLIENT",
+        [EsusHeader.CONTENT_TYPE]: EsusClientConfig.MIME_JSON,
+        [EsusHeader.ACCEPT]: EsusClientConfig.MIME_JSON,
+        [EsusHeader.API_CONSUMER_ID]:
+          process.env.ESUS_API_CONSUMER_ID ||
+          EsusClientConfig.DEFAULT_API_CONSUMER_ID,
       },
     });
 
@@ -700,7 +714,8 @@ export class EsusService {
 
     const cookies = await this.jar.getCookies(this.baseUrl);
     const xsrfCookie = cookies.find(
-      (cookie: { key: string; value: string }) => cookie.key === "XSRF-TOKEN",
+      (cookie: { key: string; value: string }) =>
+        cookie.key === EsusCookie.XSRF_TOKEN,
     );
 
     if (!xsrfCookie?.value) {
@@ -708,7 +723,7 @@ export class EsusService {
     }
 
     return {
-      "X-XSRF-TOKEN": decodeURIComponent(xsrfCookie.value),
+      [EsusHeader.XSRF_TOKEN]: decodeURIComponent(xsrfCookie.value),
     };
   }
 
@@ -724,10 +739,10 @@ export class EsusService {
       : { username, password };
 
     const response = await client.post(
-      "/api/graphql",
+      EsusEndpoint.GRAPHQL,
       [
         {
-          operationName: "Login",
+          operationName: EsusGraphqlOperation.LOGIN,
           query: this.loginQuery,
           variables: { input },
         },
@@ -758,8 +773,8 @@ export class EsusService {
         .toLowerCase();
 
       return (
-        normalized.includes("ja esta logado em outra sessao") ||
-        normalized.includes("continuar nesta aqui")
+        normalized.includes(EsusSessaoDuplicadaPattern.JA_LOGADO) ||
+        normalized.includes(EsusSessaoDuplicadaPattern.CONTINUAR_NESTA)
       );
     });
   }
@@ -770,13 +785,13 @@ export class EsusService {
 
     if (!username || !password) {
       throw new InternalServerErrorException(
-        "As credenciais do e-SUS não estão configuradas",
+        EsusErrorMessage.CREDENCIAIS_NAO_CONFIGURADAS,
       );
     }
 
     if (!this.baseUrl) {
       throw new InternalServerErrorException(
-        "A variável ESUS_URL não está configurada",
+        EsusErrorMessage.URL_NAO_CONFIGURADA,
       );
     }
 
@@ -784,7 +799,7 @@ export class EsusService {
 
     try {
       // Inicializa a sessão e obtém os cookies iniciais.
-      await client.get("/");
+      await client.get(EsusEndpoint.ROOT);
 
       let { response, result } = await this.enviarLogin(
         client,
@@ -825,9 +840,7 @@ export class EsusService {
           })}`,
         );
 
-        throw new BadGatewayException(
-          "Não foi possível autenticar no e-SUS PEC. Verifique as credenciais configuradas.",
-        );
+        throw new BadGatewayException(EsusErrorMessage.FALHA_AUTENTICACAO);
       }
 
       this.client = client;
@@ -845,9 +858,7 @@ export class EsusService {
         `Erro ao autenticar no e-SUS PEC: ${error instanceof Error ? error.message : String(error)}`,
       );
 
-      throw new BadGatewayException(
-        "Erro ao autenticar no e-SUS PEC. Verifique a URL, as credenciais e a conexão.",
-      );
+      throw new BadGatewayException(EsusErrorMessage.ERRO_AUTENTICACAO);
     }
   }
 
@@ -870,14 +881,14 @@ export class EsusService {
 
   private async executarGraphql<T = any>(
     client: AxiosInstance,
-    operationName: string,
+    operationName: EsusGraphqlOperation,
     query: string,
     variables: Record<string, unknown>,
   ): Promise<T> {
     const xsrfHeaders = await this.getXsrfHeaders();
 
     const response = await client.post(
-      "/api/graphql",
+      EsusEndpoint.GRAPHQL,
       [
         {
           operationName,
@@ -912,10 +923,10 @@ export class EsusService {
   ) {
     const data = await this.executarGraphql<{
       cidadaos?: { content?: Cidadao[] };
-    }>(client, "CidadaoListing", this.cidadaoQuery, {
+    }>(client, EsusGraphqlOperation.CIDADAO_LISTING, this.cidadaoQuery, {
       filtro: {
         pageParams: {
-          size: 51,
+          size: EsusPageSize.CIDADAO_LISTING,
           fetchPageInfo: false,
         },
         query: documentoLimpo,
@@ -939,28 +950,33 @@ export class EsusService {
   ) {
     const visualizacaoData = await this.executarGraphql<{
       cidadao?: Record<string, unknown> | null;
-    }>(client, "CidadaoVisualizacao", this.cidadaoVisualizacaoQuery, {
-      id: cidadaoId,
-    });
+    }>(
+      client,
+      EsusGraphqlOperation.CIDADAO_VISUALIZACAO,
+      this.cidadaoVisualizacaoQuery,
+      {
+        id: cidadaoId,
+      },
+    );
 
     const cidadao = visualizacaoData?.cidadao ?? null;
 
     if (!cidadao) {
-      throw new NotFoundException("Cidadão não encontrado no e-SUS PEC");
+      throw new NotFoundException(EsusErrorMessage.CIDADAO_NAO_ENCONTRADO);
     }
 
     const [prontuarioFamiliar, vulnerabilidade, agendamentos] =
       await Promise.all([
         this.executarGraphql<{ cidadao?: Record<string, unknown> | null }>(
           client,
-          "ProntuarioFamiliar",
+          EsusGraphqlOperation.PRONTUARIO_FAMILIAR,
           this.prontuarioFamiliarQuery,
           { cidadaoId },
         )
           .then((res) => res?.cidadao ?? null)
           .catch((err) => {
             this.logger.warn(
-              `Falha ao buscar ProntuarioFamiliar (${cidadaoId}): ${err instanceof Error ? err.message : String(err)}`,
+              `Falha ao buscar ${EsusGraphqlOperation.PRONTUARIO_FAMILIAR} (${cidadaoId}): ${err instanceof Error ? err.message : String(err)}`,
             );
             return null;
           }),
@@ -969,7 +985,7 @@ export class EsusService {
           cidadaos?: { content?: Record<string, unknown>[] };
         }>(
           client,
-          "ProntuarioFamiliarAcompVulnerabilidade",
+          EsusGraphqlOperation.ACOMP_VULNERABILIDADE,
           this.vulnerabilidadeQuery,
           {
             input: {
@@ -987,27 +1003,25 @@ export class EsusService {
 
         this.executarGraphql<{
           agendados?: { content?: Record<string, unknown>[] };
-        }>(client, "AgendamentosCidadaoPaged", this.agendamentosQuery, {
-          input: {
-            cidadaoIds: [cidadaoId],
-            dataAgendadoInicio: null,
-            dataAgendadoFim: null,
-            maisNovosPrimeiro: true,
-            pageParams: {
-              page: 0,
-              size: 15,
+        }>(
+          client,
+          EsusGraphqlOperation.AGENDAMENTOS_PAGED,
+          this.agendamentosQuery,
+          {
+            input: {
+              cidadaoIds: [cidadaoId],
+              dataAgendadoInicio: null,
+              dataAgendadoFim: null,
+              maisNovosPrimeiro: true,
+              pageParams: {
+                page: EsusPageSize.INITIAL_PAGE,
+                size: EsusPageSize.AGENDAMENTOS,
+              },
+              profissionalId: null,
+              situacao: ESUS_TODAS_SITUACOES_AGENDAMENTO,
             },
-            profissionalId: null,
-            situacao: [
-              "AGENDADO",
-              "ATENDIMENTO_REALIZADO",
-              "CANCELADO",
-              "CIDADAO_PRESENTE_NA_UNIDADE",
-              "NAO_AGUARDOU",
-              "NAO_COMPARECEU",
-            ],
           },
-        })
+        )
           .then((res) => res?.agendados?.content ?? [])
           .catch((err) => {
             this.logger.warn(
@@ -1028,14 +1042,14 @@ export class EsusService {
         visitas?: { content?: Record<string, unknown>[] };
       }>(
         client,
-        "ProntuarioFamiliarVisitasDomiciliares",
+        EsusGraphqlOperation.VISITAS_DOMICILIARES,
         this.visitasDomiciliaresQuery,
         {
           input: {
             imovelId: String(imovelId),
-            desfecho: "VISITA_REALIZADA",
+            desfecho: EsusDesfechoVisita.VISITA_REALIZADA,
             pageParams: {
-              size: 10,
+              size: EsusPageSize.VISITAS_DOMICILIARES,
             },
           },
         },
@@ -1062,7 +1076,7 @@ export class EsusService {
     const idLimpo = cidadaoId?.trim();
 
     if (!idLimpo || !/^\d+$/.test(idLimpo)) {
-      throw new BadRequestException("ID do cidadão inválido");
+      throw new BadRequestException(EsusErrorMessage.ID_CIDADAO_INVALIDO);
     }
 
     const { client, reutilizada } = await this.obterClient();
@@ -1101,9 +1115,7 @@ export class EsusService {
         `Erro ao buscar detalhes do cidadão ${idLimpo} no e-SUS PEC: ${error instanceof Error ? error.message : String(error)}`,
       );
 
-      throw new BadGatewayException(
-        "Não foi possível carregar os detalhes do cidadão no e-SUS PEC",
-      );
+      throw new BadGatewayException(EsusErrorMessage.ERRO_DETALHES_CIDADAO);
     }
   }
 
@@ -1111,12 +1123,10 @@ export class EsusService {
     const documentoLimpo = documento.replace(/\D/g, "");
 
     if (
-      documentoLimpo.length !== 11 &&
-      documentoLimpo.length !== 15
+      documentoLimpo.length !== EsusDocumentoTamanho.CPF &&
+      documentoLimpo.length !== EsusDocumentoTamanho.CNS
     ) {
-      throw new BadRequestException(
-        "Informe um CPF com 11 dígitos ou CNS com 15 dígitos",
-      );
+      throw new BadRequestException(EsusErrorMessage.DOCUMENTO_INVALIDO);
     }
 
     const { client, reutilizada } = await this.obterClient();
@@ -1148,9 +1158,7 @@ export class EsusService {
         `Erro ao pesquisar cidadão no e-SUS PEC: ${error instanceof Error ? error.message : String(error)}`,
       );
 
-      throw new BadGatewayException(
-        "Não foi possível pesquisar o cidadão no e-SUS PEC",
-      );
+      throw new BadGatewayException(EsusErrorMessage.ERRO_PESQUISA_CIDADAO);
     }
   }
 }
