@@ -712,6 +712,58 @@ export class EsusService {
     };
   }
 
+  private async enviarLogin(
+    client: AxiosInstance,
+    username: string,
+    password: string,
+    force = false,
+  ) {
+    const xsrfHeaders = await this.getXsrfHeaders();
+    const input = force
+      ? { username, password, force: true }
+      : { username, password };
+
+    const response = await client.post(
+      "/api/graphql",
+      [
+        {
+          operationName: "Login",
+          query: this.loginQuery,
+          variables: { input },
+        },
+      ],
+      {
+        headers: xsrfHeaders,
+      },
+    );
+
+    const result = Array.isArray(response.data)
+      ? response.data[0]
+      : response.data;
+
+    return { response, result };
+  }
+
+  private isErroSessaoDuplicada(
+    errors?: Array<{ message?: string }>,
+  ): boolean {
+    if (!Array.isArray(errors) || errors.length === 0) {
+      return false;
+    }
+
+    return errors.some((error) => {
+      const normalized = (error?.message ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+
+      return (
+        normalized.includes("ja esta logado em outra sessao") ||
+        normalized.includes("continuar nesta aqui")
+      );
+    });
+  }
+
   private async autenticar(): Promise<AxiosInstance> {
     const username = process.env.ESUS_USERNAME;
     const password = process.env.ESUS_PASSWORD;
@@ -734,30 +786,28 @@ export class EsusService {
       // Inicializa a sessão e obtém os cookies iniciais.
       await client.get("/");
 
-      const xsrfHeaders = await this.getXsrfHeaders();
-
-      const response = await client.post(
-        "/api/graphql",
-        [
-          {
-            operationName: "Login",
-            query: this.loginQuery,
-            variables: {
-              input: {
-                username,
-                password,
-              },
-            },
-          },
-        ],
-        {
-          headers: xsrfHeaders,
-        },
+      let { response, result } = await this.enviarLogin(
+        client,
+        username,
+        password,
+        false,
       );
 
-      const result = Array.isArray(response.data)
-        ? response.data[0]
-        : response.data;
+      if (
+        result?.data?.login?.success !== true &&
+        this.isErroSessaoDuplicada(result?.errors)
+      ) {
+        this.logger.warn(
+          "Sessão ativa detectada no e-SUS PEC. Reenviando login com force: true.",
+        );
+
+        ({ response, result } = await this.enviarLogin(
+          client,
+          username,
+          password,
+          true,
+        ));
+      }
 
       const loginSuccess = result?.data?.login?.success;
       const graphqlErrors = result?.errors?.map(
