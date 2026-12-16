@@ -15,6 +15,7 @@ import { HealthController } from "./health/health.controller";
 import { HttpLoggerMiddleware } from "./common/middleware/http-logger.middleware";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { EsusModule } from './modules/esus/esus.module';
+import { BpaModule } from "./modules/bpa/bpa.module";
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { EsusModule } from './modules/esus/esus.module';
     UsuariosModule,
     DashboardModule,
     EsusModule,
+    BpaModule,
   ],
   controllers: [HealthController],
   providers: [
