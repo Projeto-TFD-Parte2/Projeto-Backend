@@ -31,11 +31,29 @@ export interface Cidadao {
   nomeSocial?: string | null;
   cpf?: string | null;
   cns?: string | null;
-  dataNascimento?: string | null;
+  dataNascimento?: string | number | null;
   telefoneCelular?: string | null;
   telefoneResidencial?: string | null;
   sexo?: string | null;
   ativo?: boolean | null;
+}
+
+export interface CidadaoEnderecoEsus {
+  bairro?: string | null;
+  cep?: string | null;
+  complemento?: string | null;
+  logradouro?: string | null;
+  numero?: string | null;
+  pontoReferencia?: string | null;
+  semNumero?: boolean | null;
+  tipoLogradouro?: { nome?: string | null } | null;
+  municipio?: { nome?: string | null } | null;
+  uf?: { nome?: string | null; sigla?: string | null } | null;
+}
+
+export interface CidadaoVisualizacaoEsus extends Cidadao {
+  telefoneContato?: string | null;
+  endereco?: CidadaoEnderecoEsus | null;
 }
 
 @Injectable()
@@ -1116,6 +1134,52 @@ export class EsusService {
       );
 
       throw new BadGatewayException(EsusErrorMessage.ERRO_DETALHES_CIDADAO);
+    }
+  }
+
+  async buscarVisualizacaoCidadao(
+    cidadaoId: string,
+  ): Promise<CidadaoVisualizacaoEsus | null> {
+    const idLimpo = cidadaoId?.trim();
+
+    if (!idLimpo || !/^\d+$/.test(idLimpo)) {
+      return null;
+    }
+
+    const { client, reutilizada } = await this.obterClient();
+
+    const executar = async (httpClient: AxiosInstance) => {
+      const data = await this.executarGraphql<{
+        cidadao?: CidadaoVisualizacaoEsus | null;
+      }>(
+        httpClient,
+        EsusGraphqlOperation.CIDADAO_VISUALIZACAO,
+        this.cidadaoVisualizacaoQuery,
+        { id: idLimpo },
+      );
+
+      return data?.cidadao ?? null;
+    };
+
+    try {
+      return await executar(client);
+    } catch (error) {
+      this.limparSessao();
+
+      if (reutilizada) {
+        try {
+          const novoClient = await this.autenticar();
+          return await executar(novoClient);
+        } catch {
+          this.limparSessao();
+        }
+      }
+
+      this.logger.warn(
+        `Falha ao carregar visualização completa do cidadão ${idLimpo} no e-SUS: ${error instanceof Error ? error.message : String(error)}`,
+      );
+
+      return null;
     }
   }
 

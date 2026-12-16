@@ -89,18 +89,20 @@ model Cidade {
 }
 
 model Pessoa {
-  id             Int            @id @default(autoincrement()) @map("id_pessoa")
-  nome           String         @db.VarChar(160)
-  cpf            String?        @unique @db.VarChar(14)
-  cartaoSus      String?        @unique @map("cartao_sus") @db.VarChar(20)
-  dataNascimento DateTime?      @map("data_nascimento") @db.Date
-  telefone       String?        @db.VarChar(20)
-  endereco       String?        @db.VarChar(255)
-  municipio      String?        @db.VarChar(120)
-  ativo          Boolean        @default(true)
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
-  participacoes  ViagemPessoa[]
+  id                 Int            @id @default(autoincrement()) @map("id_pessoa")
+  esusId             String?        @unique @map("esus_id") @db.VarChar(40)
+  nome               String         @db.VarChar(160)
+  cpf                String?        @unique @db.VarChar(14)
+  cartaoSus          String?        @unique @map("cartao_sus") @db.VarChar(20)
+  dataNascimento     DateTime?      @map("data_nascimento") @db.Date
+  telefone           String?        @db.VarChar(20)
+  endereco           String?        @db.VarChar(255)
+  municipio          String?        @db.VarChar(120)
+  esusSincronizadoEm DateTime?      @map("esus_sincronizado_em")
+  ativo              Boolean        @default(true)
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+  participacoes      ViagemPessoa[]
 
   @@map("pessoas")
 }
