@@ -13,4 +13,6 @@ export enum EsusErrorMessage {
   CIDADAO_NAO_ENCONTRADO = "Cidadão não encontrado no e-SUS PEC",
   ERRO_PESQUISA_CIDADAO = "Não foi possível pesquisar o cidadão no e-SUS PEC",
   ERRO_DETALHES_CIDADAO = "Não foi possível carregar os detalhes do cidadão no e-SUS PEC",
+  TOKEN_DETALHES_INVALIDO = "Link de acesso ao prontuário inválido ou expirado. Realize a busca por CPF ou CNS novamente.",
+  RATE_LIMIT_EXCEDIDO = "Muitas consultas ao e-SUS em um curto intervalo. Aguarde alguns segundos antes de tentar novamente.",
 }

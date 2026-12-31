@@ -146,3 +146,23 @@ model ViagemPessoa {
   @@index([pessoaId])
   @@map("viagens_pessoas")
 }
+
+model EsusAuditoria {
+  id                  Int         @id @default(autoincrement()) @map("id_auditoria_esus")
+  usuarioId           Int?        @map("id_usuario")
+  usuarioEmail        String?     @map("usuario_email") @db.VarChar(160)
+  usuarioRole         RoleUsuario? @map("usuario_role")
+  acao                String      @db.VarChar(60)
+  documentoConsultado String?     @map("documento_consultado") @db.VarChar(30)
+  esusCidadaoId       String?     @map("esus_cidadao_id") @db.VarChar(40)
+  origemCache         Boolean     @default(false) @map("origem_cache")
+  sucesso             Boolean     @default(true)
+  detalhe             String?     @db.VarChar(255)
+  ip                  String?     @db.VarChar(64)
+  createdAt           DateTime    @default(now()) @map("created_at")
+
+  @@index([usuarioId, createdAt])
+  @@index([acao, createdAt])
+  @@index([esusCidadaoId])
+  @@map("auditoria_esus")
+}

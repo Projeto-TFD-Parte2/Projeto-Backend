@@ -3,11 +3,18 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { Pessoa, Prisma } from "@prisma/client";
+import { AuthenticatedUser } from "../../auth/auth.types";
 import { PaginationDto } from "../../common/pagination.dto";
 import { PrismaService } from "../../prisma/prisma.service";
-import { EsusDocumentoTamanho, EsusErrorMessage } from "../esus/enums";
+import {
+  EsusAuditoriaAcao,
+  EsusDocumentoTamanho,
+  EsusErrorMessage,
+} from "../esus/enums";
+import { EsusAuditService } from "../esus/esus-audit.service";
 import {
   Cidadao,
   CidadaoEnderecoEsus,
@@ -115,6 +122,11 @@ interface DadosMapeadosEsus {
   municipio: string | null;
 }
 
+export interface ContextoAuditoriaPessoaEsus {
+  usuario?: AuthenticatedUser | null;
+  ip?: string | null;
+}
+
 @Injectable()
 export class PessoasService {
   private readonly logger = new Logger(PessoasService.name);
@@ -123,6 +135,7 @@ export class PessoasService {
   constructor(
     private prisma: PrismaService,
     private esusService: EsusService,
+    @Optional() private esusAuditService?: EsusAuditService,
   ) {}
 
   create(dto: CreatePessoaDto) {
@@ -143,7 +156,11 @@ export class PessoasService {
    * 3. Se encontrado e vencido (>= TTL), retorna na hora e revalida em background.
    * 4. Se não encontrado (ou forceSync=true), consulta o e-SUS de forma síncrona e salva.
    */
-  async incluirPorEsus(documento: string, forceSync = false) {
+  async incluirPorEsus(
+    documento: string,
+    forceSync = false,
+    contexto?: ContextoAuditoriaPessoaEsus,
+  ) {
     const documentoLimpo = documento.replace(/\D/g, "");
 
     if (
@@ -163,13 +180,30 @@ export class PessoasService {
             data: { ativo: true },
           });
 
-      if (this.isSincronizacaoVencida(pessoaAtiva.esusSincronizadoEm)) {
+      const vencida = this.isSincronizacaoVencida(
+        pessoaAtiva.esusSincronizadoEm,
+      );
+
+      if (vencida) {
         this.agendarRevalidacaoBackground(
           pessoaAtiva.id,
           documentoLimpo,
           pessoaAtiva.esusId,
         );
       }
+
+      this.esusAuditService?.registrar({
+        usuario: contexto?.usuario,
+        acao: EsusAuditoriaAcao.INCLUSAO_PACIENTE,
+        documento: documentoLimpo,
+        esusCidadaoId: pessoaAtiva.esusId,
+        origemCache: true,
+        sucesso: true,
+        detalhe: vencida
+          ? "Retornado do cache local (revalidação agendada em background)"
+          : "Retornado do cache local (fresco)",
+        ip: contexto?.ip,
+      });
 
       return pessoaAtiva;
     }
@@ -179,14 +213,32 @@ export class PessoasService {
       existente?.esusId ?? null,
     );
 
-    return this.salvarOuAtualizarPessoaEsus(
+    const salva = await this.salvarOuAtualizarPessoaEsus(
       dadosEsus,
       documentoLimpo,
       existente?.id,
     );
+
+    this.esusAuditService?.registrar({
+      usuario: contexto?.usuario,
+      acao: EsusAuditoriaAcao.INCLUSAO_PACIENTE,
+      documento: documentoLimpo,
+      esusCidadaoId: salva.esusId,
+      origemCache: false,
+      sucesso: true,
+      detalhe: forceSync
+        ? "Sincronizado diretamente no e-SUS (forceSync)"
+        : "Consultado no e-SUS (cache miss)",
+      ip: contexto?.ip,
+    });
+
+    return salva;
   }
 
-  async sincronizarComEsusPorId(id: number) {
+  async sincronizarComEsusPorId(
+    id: number,
+    contexto?: ContextoAuditoriaPessoaEsus,
+  ) {
     const pessoa = await this.findOne(id);
     const documentoLimpo =
       limparDigitos(pessoa.cpf) ?? limparDigitos(pessoa.cartaoSus);
@@ -200,11 +252,24 @@ export class PessoasService {
       pessoa.esusId,
     );
 
-    return this.salvarOuAtualizarPessoaEsus(
+    const atualizada = await this.salvarOuAtualizarPessoaEsus(
       dadosEsus,
       documentoLimpo ?? pessoa.esusId ?? "",
       pessoa.id,
     );
+
+    this.esusAuditService?.registrar({
+      usuario: contexto?.usuario,
+      acao: EsusAuditoriaAcao.SINCRONIZACAO_MANUAL,
+      documento: documentoLimpo,
+      esusCidadaoId: atualizada.esusId,
+      origemCache: false,
+      sucesso: true,
+      detalhe: `Sincronização manual da pessoa #${id}`,
+      ip: contexto?.ip,
+    });
+
+    return atualizada;
   }
 
   private getTtlMs(): number {
